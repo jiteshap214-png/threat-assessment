@@ -16,8 +16,12 @@ from database import (
     init_db, save_assessment, get_assessments,
     get_assessment_by_id, delete_assessment, get_dashboard_stats
 )
-from scanner.threat_engine import execute_threat_assessment
-from scanner.password_analyzer import analyze_password
+try:
+    from scanner.threat_engine import execute_threat_assessment
+    from scanner.password_analyzer import analyze_password
+except (ImportError, ModuleNotFoundError):
+    from threat_engine import execute_threat_assessment
+    from password_analyzer import analyze_password
 from advisory_db import list_all_advisories, get_advisory
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -160,11 +164,19 @@ class ThreatAssessmentHandler(SimpleHTTPRequestHandler):
 
         # 7. Frontend Static Files Serving
         if path == "/" or path == "/index.html":
-            self._serve_file(os.path.join(STATIC_DIR, "index.html"), "text/html")
+            idx_file = os.path.join(STATIC_DIR, "index.html")
+            if not os.path.exists(idx_file):
+                idx_file = os.path.join(BASE_DIR, "index.html")
+            self._serve_file(idx_file, "text/html")
             return
         elif path.startswith("/static/"):
             relative_path = path[len("/static/"):].replace("/", os.sep)
             file_path = os.path.join(STATIC_DIR, relative_path)
+            if not os.path.exists(file_path):
+                base_name = os.path.basename(file_path)
+                root_file = os.path.join(BASE_DIR, base_name)
+                if os.path.exists(root_file):
+                    file_path = root_file
             if os.path.exists(file_path) and not os.path.isdir(file_path):
                 mime, _ = mimetypes.guess_type(file_path)
                 self._serve_file(file_path, mime or "application/octet-stream")

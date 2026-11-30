@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nmap Network Port Scanning & Cybersecurity Risk Assessment</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+    <header class="navbar">
+        <div class="brand">
+            <div class="brand-icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <circle cx="12" cy="12" r="9"></circle>
+                    <circle cx="12" cy="12" r="4"></circle>
+                    <line x1="12" y1="3" x2="12" y2="12"></line>
+                    <line x1="12" y1="12" x2="18.36" y2="18.36"></line>
+                </svg>
+            </div>
+            <div class="brand-title">
+                <span class="brand-name">NMAP-RISK SOC</span>
+                <span class="brand-subtitle">Port Scanning &amp; Vulnerability Risk Assessment</span>
+            </div>
+        </div>
+
+        <nav class="nav-links">
+            <button class="nav-btn active" data-view="analyzer">Risk Analyzer</button>
+            <button class="nav-btn" data-view="builder">Nmap Command Builder</button>
+            <button class="nav-btn" data-view="catalog">Port &amp; CVE Catalog</button>
+            <button class="nav-btn" data-view="history">Assessment History</button>
+            <button class="nav-btn" data-view="methodology">Methodology</button>
+        </nav>
+
+        <div class="nav-stats">
+            <div class="status-pill" id="engine-status-pill">Checking engine...</div>
+            <div class="stat-mini">
+                <span class="stat-mini-label">Assessments</span>
+                <span class="stat-mini-val" id="hdr-total-scans">0</span>
+            </div>
+            <div class="stat-mini">
+                <span class="stat-mini-label">Avg Risk</span>
+                <span class="stat-mini-val" id="hdr-avg-risk">0/100</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="main-content">
+
+        <!-- VIEW 1: RISK ANALYZER -->
+        <section id="view-analyzer" class="view-section active">
+            <div class="glass-card hero-card">
+                <div class="hero-header">
+                    <h1>Network Port Scanning &amp; Vulnerability Analysis Using Nmap</h1>
+                    <p>
+                        Upload or paste real Nmap XML (<code>-oX</code>) reports, evaluate pre-built realistic network lab scenarios,
+                        or run an authorized loopback/private-subnet port audit to calculate CVSS-driven cybersecurity risk scores and remediation plans.
+                    </p>
+                </div>
+
+                <div class="mode-tabs">
+                    <button class="mode-tab active" data-mode="xml">1. Nmap XML Report Upload &amp; Parser</button>
+                    <button class="mode-tab" data-mode="scenarios">2. Realistic Lab Scenarios (Demo)</button>
+                    <button class="mode-tab" data-mode="lab">3. Target IP / URL / Lab Audit</button>
+                </div>
+
+                <!-- MODE A: NMAP XML UPLOAD & PASTE -->
+                <div id="mode-xml" class="mode-panel active">
+                    <div class="dropzone" id="xml-dropzone">
+                        <p><strong>Drop your Nmap <code>.xml</code> report here</strong> or click to browse a file generated with <code>nmap -sV -oX report.xml &lt;target&gt;</code></p>
+                        <small>Supports single-host and multi-host Nmap XML exports including -sV service banners, OS fingerprints, and NSE scripts.</small>
+                        <input type="file" id="xml-file-input" accept=".xml,text/xml,application/xml" style="display:none;">
+                    </div>
+                    <textarea id="xml-textarea" class="xml-input" placeholder="Or paste raw Nmap XML (&lt;nmaprun ...&gt; ... &lt;/nmaprun&gt;) directly here..."></textarea>
+                    <div class="input-row">
+                        <input type="text" id="xml-source-label" class="text-input flex-1" placeholder="Optional assessment label (e.g., Campus Lab Server Audit)">
+                        <button type="button" id="btn-load-sample-xml" class="sec-btn">Insert Sample XML</button>
+                        <button type="button" id="btn-analyze-xml" class="primary-btn">Analyze Nmap XML</button>
+                    </div>
+                </div>
+
+                <!-- MODE B: BUILT-IN LAB SCENARIOS -->
+                <div id="mode-scenarios" class="mode-panel">
+                    <div class="notice-banner">
+                        Select any realistic Nmap XML dataset below to evaluate the complete port inventory, CVE banner matching, NSE script findings, and CVSS risk scoring pipeline.
+                    </div>
+                    <div id="scenarios-grid" class="scenario-grid"></div>
+                </div>
+
+                <!-- MODE C: TARGET IP / URL / AUTHORIZED LAB AUDIT -->
+                <div id="mode-lab" class="mode-panel">
+                    <div class="notice-banner" id="lab-engine-notice">
+                        Enter an <strong>IP address</strong>, <strong>hostname</strong>, or <strong>full URL</strong> (<code>http://</code> / <code>https://</code>).
+                        Loopback &amp; RFC1918 private lab targets run a multi-port &amp; banner audit; external URLs run a safe single-endpoint web service &amp; port assessment.
+                        For full external multi-port scans, upload your authorized <code>nmap -sV -oX scan.xml</code> report in Tab 1.
+                    </div>
+                    <div class="input-row">
+                        <input type="text" id="lab-target-input" class="text-input flex-1" value="127.0.0.1" placeholder="Enter IP, hostname, or URL (e.g., 127.0.0.1, http://localhost:8090, https://example.com)">
+                        <select id="lab-profile-select" class="select-input">
+                            <option value="standard">Standard Top-25 Ports + Banner</option>
+                            <option value="quick">Quick Top-15 Common Ports</option>
+                            <option value="service">Extended Service Audit (-sV)</option>
+                        </select>
+                        <button type="button" id="btn-run-lab-scan" class="primary-btn">Run Risk Audit</button>
+                    </div>
+                    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;">
+                        <span style="font-size:12px;color:var(--text-muted);">Quick Targets:</span>
+                        <button type="button" class="sec-btn target-preset-btn" data-target="127.0.0.1">127.0.0.1 (IP)</button>
+                        <button type="button" class="sec-btn target-preset-btn" data-target="http://127.0.0.1:8090">http://127.0.0.1:8090 (Local URL)</button>
+                        <button type="button" class="sec-btn target-preset-btn" data-target="http://example.com">http://example.com (HTTP URL)</button>
+                        <button type="button" class="sec-btn target-preset-btn" data-target="https://example.com">https://example.com (HTTPS URL)</button>
+                    </div>
+                </div>
+
+                <div id="analyzer-error" class="error-banner"></div>
+                <div id="analyzer-terminal" class="terminal-card"></div>
+            </div>
+
+            <!-- RESULTS DASHBOARD -->
+            <div id="results-section" style="display:none;">
+                <div class="action-toolbar">
+                    <div>
+                        <span style="font-size:12px;color:var(--text-muted);">Assessed Scope:</span>
+                        <strong id="res-target" style="font-size:16px;color:#fff;margin-left:6px;"></strong>
+                        <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">
+                            <span id="res-source"></span> &bull; <span id="res-meta-args"></span>
+                        </div>
+                    </div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                        <button type="button" id="btn-export-html" class="sec-btn">Printable Executive Report (HTML/PDF)</button>
+                        <button type="button" id="btn-export-json" class="sec-btn">Export SIEM JSON</button>
+                    </div>
+                </div>
+
+                <div class="overview-grid">
+                    <!-- Risk Gauge Card -->
+                    <div class="glass-card gauge-box">
+                        <div style="font-size:12px;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px;">Overall Risk Index</div>
+                        <svg width="160" height="160" viewBox="0 0 160 160">
+                            <circle cx="80" cy="80" r="64" fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="14"></circle>
+                            <circle id="gauge-arc" cx="80" cy="80" r="64" fill="none" stroke="#38bdf8" stroke-width="14"
+                                stroke-linecap="round" stroke-dasharray="402.12" stroke-dashoffset="402.12"
+                                transform="rotate(-90 80 80)" style="transition:stroke-dashoffset 0.6s ease, stroke 0.4s;"></circle>
+                            <text id="gauge-score-text" x="80" y="76" text-anchor="middle" fill="#ffffff" font-size="34" font-weight="800">0</text>
+                            <text x="80" y="98" text-anchor="middle" fill="#94a3b8" font-size="11">/ 100 RISK</text>
+                        </svg>
+                        <div style="margin-top:8px;">
+                            <span id="res-risk-badge" class="badge">LOW</span>
+                            <span id="res-grade-text" style="font-size:13px;color:var(--text-secondary);margin-left:8px;font-weight:700;"></span>
+                        </div>
+                    </div>
+
+                    <!-- 4 Risk Dimensions + Exec Summary -->
+                    <div class="glass-card">
+                        <div class="section-title" style="margin-bottom:12px;">4-Vector Risk Breakdown</div>
+                        <div id="dimensions-container"></div>
+                        <div class="remed-box" style="margin-top:14px;margin-bottom:0;">
+                            <strong style="color:var(--cyan-glow);">Executive Risk Summary:</strong>
+                            <p id="res-exec-summary" style="margin-top:4px;font-size:13px;color:var(--text-secondary);"></p>
+                        </div>
+                    </div>
+
+                    <!-- KPI Grid -->
+                    <div class="glass-card">
+                        <div class="section-title" style="margin-bottom:12px;">Scan Telemetry KPIs</div>
+                        <div class="kpi-grid">
+                            <div class="kpi-box">
+                                <div class="kpi-label">Hosts Assessed</div>
+                                <div class="kpi-value" id="kpi-hosts" style="color:var(--cyan-glow);">0</div>
+                            </div>
+                            <div class="kpi-box">
+                                <div class="kpi-label">Open Ports</div>
+                                <div class="kpi-value" id="kpi-ports" style="color:#fff;">0</div>
+                            </div>
+                            <div class="kpi-box">
+                                <div class="kpi-label">Peak CVSS v3.1</div>
+                                <div class="kpi-value" id="kpi-cvss" style="color:var(--orange);">0.0</div>
+                            </div>
+                            <div class="kpi-box">
+                                <div class="kpi-label">Critical / High</div>
+                                <div class="kpi-value" id="kpi-crit-high" style="color:var(--red);">0</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Score Analytics Graphs -->
+                <div class="charts-grid">
+                    <div class="glass-card">
+                        <div class="section-title" style="margin-bottom:8px;">4-Vector Risk Radar Graph</div>
+                        <div id="risk-radar-chart" class="chart-wrap"></div>
+                    </div>
+                    <div class="glass-card">
+                        <div class="section-title" style="margin-bottom:8px;">Port &amp; Finding CVSS v3.1 Score Graph</div>
+                        <div id="cvss-bar-chart" class="chart-wrap"></div>
+                    </div>
+                </div>
+
+                <div class="glass-card" style="margin-bottom:22px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:8px;">
+                        <div class="section-title" style="margin-bottom:0;">Assessment Score Comparison Graph (Risk vs. Posture)</div>
+                        <div class="chart-legend" style="margin-top:0;">
+                            <span><span class="legend-dot" style="background:#ef4444;"></span>Risk Score (0–100)</span>
+                            <span><span class="legend-dot" style="background:#10b981;"></span>Posture Score (0–100)</span>
+                        </div>
+                    </div>
+                    <div id="analyzer-trend-chart" class="chart-wrap"></div>
+                </div>
+
+                <!-- Discovered Hosts -->
+                <div class="section-title">Discovered Host Profiles &amp; OS Fingerprints</div>
+                <div id="hosts-container" class="hosts-grid"></div>
+
+                <!-- Port & Service Matrix -->
+                <div class="glass-card" style="margin-bottom:22px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+                        <div class="section-title" style="margin-bottom:0;">Open Port &amp; Service Exposure Matrix</div>
+                        <input type="text" id="port-filter-input" class="text-input" placeholder="Filter ports, services, banners..." style="width:260px;">
+                    </div>
+                    <div class="table-wrap">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Host</th>
+                                    <th>Port / Proto</th>
+                                    <th>State</th>
+                                    <th>Service</th>
+                                    <th>Product &amp; Version Banner</th>
+                                    <th>NSE Scripts</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ports-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Findings & Remediation -->
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+                    <div class="section-title" style="margin-bottom:0;">Prioritized Vulnerability Findings &amp; Remediation Advisories</div>
+                    <select id="finding-sev-filter" class="select-input">
+                        <option value="">All Severities</option>
+                        <option value="CRITICAL">Critical Only</option>
+                        <option value="HIGH">High Only</option>
+                        <option value="MEDIUM">Medium Only</option>
+                        <option value="LOW">Low / Info</option>
+                    </select>
+                </div>
+                <div id="findings-container"></div>
+            </div>
+        </section>
+
+        <!-- VIEW 2: NMAP COMMAND BUILDER -->
+        <section id="view-builder" class="view-section">
+            <div class="glass-card">
+                <div class="section-title">Defensive Nmap Audit Command Builder (with XML Export)</div>
+                <p style="font-size:13px;color:var(--text-muted);margin-bottom:14px;">
+                    Construct standards-compliant Nmap commands to run on authorized lab or enterprise hosts, then export XML (<code>-oX</code>) and upload it in the Risk Analyzer.
+                </p>
+
+                <div class="input-row">
+                    <input type="text" id="cb-target" class="text-input flex-1" value="192.168.1.0/24" placeholder="Authorized target IP, CIDR, hostname, or URL (auto-extracts host)">
+                    <input type="text" id="cb-ports" class="text-input" style="width:220px;" placeholder="Custom ports (optional, e.g. 22,80,443)">
+                    <select id="cb-timing" class="select-input">
+                        <option value="-T3">-T3 Normal Timing</option>
+                        <option value="-T4" selected>-T4 Fast Lab Timing</option>
+                        <option value="-T2">-T2 Polite / Low Noise</option>
+                    </select>
+                </div>
+
+                <div class="builder-grid">
+                    <label class="check-card">
+                        <input type="checkbox" id="cb-sv" checked>
+                        <div><strong>-sV (Service Version Detection)</strong><span>Probes open ports to extract product/version banners for CVE matching.</span></div>
+                    </label>
+                    <label class="check-card">
+                        <input type="checkbox" id="cb-sc" checked>
+                        <div><strong>-sC (Default Safe NSE Scripts)</strong><span>Runs Nmap default informational scripts (TLS certs, SSH keys, HTTP titles).</span></div>
+                    </label>
+                    <label class="check-card">
+                        <input type="checkbox" id="cb-os">
+                        <div><strong>-O (OS Fingerprinting)</strong><span>Detects target operating system family and accuracy (requires admin/root).</span></div>
+                    </label>
+                    <label class="check-card">
+                        <input type="checkbox" id="cb-pn" checked>
+                        <div><strong>-Pn (Skip Host Discovery)</strong><span>Treats target as online when ICMP ping is blocked by host firewalls.</span></div>
+                    </label>
+                    <label class="check-card">
+                        <input type="checkbox" id="cb-top1000">
+                        <div><strong>--top-ports 1000</strong><span>Scans the 1,000 most common TCP ports across enterprise networks.</span></div>
+                    </label>
+                    <label class="check-card">
+                        <input type="checkbox" id="cb-vulners">
+                        <div><strong>--script vulners</strong><span>Correlates detected CPE/version strings against known CVE advisories.</span></div>
+                    </label>
+                </div>
+
+                <div class="code-block" style="font-size:14px;padding:16px;">
+                    <button type="button" class="copy-btn" id="btn-copy-cmd">Copy Command</button>
+                    <code id="cb-output">nmap -sV -sC -Pn -T4 -oX nmap_audit_report.xml 192.168.1.0/24</code>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 3: PORT & CVE CATALOG -->
+        <section id="view-catalog" class="view-section">
+            <div class="glass-card">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
+                    <div class="section-title" style="margin-bottom:0;">Port, Protocol &amp; Vulnerability Risk Reference Catalog</div>
+                    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                        <input type="text" id="cat-search" class="text-input" placeholder="Search port, protocol, CWE..." style="width:240px;">
+                        <select id="cat-severity" class="select-input">
+                            <option value="">All Severities</option>
+                            <option value="CRITICAL">CRITICAL</option>
+                            <option value="HIGH">HIGH</option>
+                            <option value="MEDIUM">MEDIUM</option>
+                            <option value="LOW">LOW</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="catalog-list"></div>
+            </div>
+        </section>
+
+        <!-- VIEW 4: ASSESSMENT HISTORY -->
+        <section id="view-history" class="view-section">
+            <div class="glass-card" style="margin-bottom:20px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:8px;">
+                    <div class="section-title" style="margin-bottom:0;">Historical Score Trend Graph (Risk vs. Posture)</div>
+                    <div class="chart-legend" style="margin-top:0;">
+                        <span><span class="legend-dot" style="background:#ef4444;"></span>Risk Score (0–100)</span>
+                        <span><span class="legend-dot" style="background:#10b981;"></span>Posture Score (0–100)</span>
+                    </div>
+                </div>
+                <div id="history-trend-chart" class="chart-wrap"></div>
+            </div>
+
+            <div class="glass-card">
+                <div class="section-title">Historical Cybersecurity Risk Assessments (SQLite)</div>
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Target Scope</th>
+                                <th>Source</th>
+                                <th>Hosts / Open Ports</th>
+                                <th>Risk Score</th>
+                                <th>Grade</th>
+                                <th>Crit / High</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-table-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 5: METHODOLOGY & ARCHITECTURE -->
+        <section id="view-methodology" class="view-section">
+            <div class="glass-card">
+                <div class="section-title">Risk Assessment Methodology &amp; System Architecture</div>
+                <p style="color:var(--text-secondary);font-size:14px;margin-bottom:16px;">
+                    This application implements an end-to-end <strong>Network Port Scanning &amp; Vulnerability Analysis Pipeline</strong>
+                    aligned with <strong>NIST Cybersecurity Framework (CSF)</strong>, <strong>CVSS v3.1</strong>, <strong>CWE</strong>, and <strong>CIS Controls</strong>.
+                </p>
+                <div class="scenario-grid" style="margin-bottom:18px;">
+                    <div class="scenario-card" style="cursor:default;">
+                        <h4>1. Discovery &amp; XML Ingestion</h4>
+                        <p>Parses standard Nmap <code>-oX</code> XML schemas extracting hosts, MAC/OS fingerprints, port states, service versions (<code>-sV</code>), CPEs, and NSE script findings.</p>
+                    </div>
+                    <div class="scenario-card" style="cursor:default;">
+                        <h4>2. Multi-Layer Risk Correlation</h4>
+                        <p>Cross-references open ports against cleartext protocol exposure, unauthenticated DB/container sockets, EOL service version signatures, and NSE CVE outputs.</p>
+                    </div>
+                    <div class="scenario-card" style="cursor:default;">
+                        <h4>3. Quantitative Risk Formula</h4>
+                        <p>Computes weighted Risk Score (0–100): <strong>25%</strong> Attack Surface + <strong>35%</strong> CVE/Version Severity + <strong>20%</strong> Cleartext/Crypto + <strong>20%</strong> Segmentation &amp; Admin Exposure.</p>
+                    </div>
+                    <div class="scenario-card" style="cursor:default;">
+                        <h4>4. Actionable Mitigation Engine</h4>
+                        <p>Generates firewall rules (UFW, iptables, Windows Defender Firewall), service hardening configurations, and printable executive HTML/PDF reports.</p>
+                    </div>
+                </div>
+                <div class="remed-box">
+                    <strong>Mathematical Risk &amp; Posture Relationship:</strong><br>
+                    <code>Risk_Score = round(0.25 * S_surface + 0.35 * S_cve + 0.20 * S_crypto + 0.20 * S_segmentation)</code><br>
+                    <code>Posture_Score = 100 - Risk_Score</code> &rarr; Mapped to Grades <strong>A+</strong> (&ge;95) down to <strong>F</strong> (&lt;40).
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
