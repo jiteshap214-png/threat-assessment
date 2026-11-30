@@ -1,0 +1,3 @@
+# Web-Based Digital Threat Assessment and Security Advisory System
+# Zero heavy external dependencies required
+requests>=2.25.0
